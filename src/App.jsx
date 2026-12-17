@@ -2,6 +2,7 @@ import CarteAtelier from "./componenets/CarteAtelier";
 import Entete from "./componenets/Entete";
 import PiedDePage from "./componenets/PiedDePage";
 import { ateliers } from "./data/ateliers";
+import './App.css';
 export default function App(){
   return(
     <>
@@ -10,8 +11,13 @@ export default function App(){
       </header>
 
       <main>
-        <CarteAtelier titre={ateliers[0].titre} niveau={ateliers[0].niveau} places={ateliers[0].places}/>
-        <CarteAtelier titre={ateliers[1].titre} niveau={ateliers[1].niveau} places={ateliers[1].places}/>
+        <p>nombres d'ateliers: {ateliers.length}</p>
+        <div className="cartes">
+        {ateliers.map((atelier)=>(
+          <CarteAtelier id={atelier.id} titre={atelier.titre} niveau={atelier.titre} places={atelier.places} />
+        )
+        )}
+        </div>
       </main>
 
       <footer>
