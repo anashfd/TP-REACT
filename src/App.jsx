@@ -4,8 +4,8 @@ import PiedDePage from "./componenets/PiedDePage";
 import FormulaireInscription from "./componenets/FormulaireInscription";
 import { ateliers } from "./data/ateliers";
 import "./App.css";
-import { useState } from "react";
-import { useEffect } from "react";
+import { useState, useEffect } from "react";
+import { Link, Route, Routes, useNavigate, useParams } from "react-router-dom";
 
 export default function App() {
   const [idSelectionne, setIdSelectionne] = useState(null);
@@ -15,6 +15,8 @@ export default function App() {
   const [confirmation, setConfirmation] = useState("");
   const [erreurInscription, setErreurInscription] = useState("");
 
+  const navigate = useNavigate();
+
   function placesLibres(atelier) {
     const nbInscrits = inscriptions.filter((ins) => ins.atelierId === atelier.id).length;
     return atelier.places - nbInscrits;
@@ -23,6 +25,7 @@ export default function App() {
   function selectionner(id) {
     setIdSelectionne(id);
     setErreurInscription("");
+    navigate(`/ateliers/${id}`);
   }
 
   function Annuler() {
@@ -30,8 +33,8 @@ export default function App() {
     setErreurInscription("");
   }
 
-  function ajouterInscription({ nom, email }) {
-    const atelier = ateliers.find((at) => at.id === idSelectionne);
+  function ajouterInscription(atelierId, { nom, email }) {
+    const atelier = ateliers.find((at) => at.id === atelierId);
     if (!atelier) return;
 
     const restant = placesLibres(atelier);
@@ -59,6 +62,7 @@ export default function App() {
     setIdSelectionne(null);
     setErreurInscription("");
     setConfirmation(`Inscription confirmee pour ${nom} (${atelier.titre})`);
+    navigate("/inscriptions");
   }
 
   const filtered = ateliers.filter((atelier) => {
@@ -70,7 +74,6 @@ export default function App() {
   });
 
   const atelierSelectionne = ateliers.find((at) => at.id === idSelectionne);
-
 
   const [intervenants, setIntervenants] = useState({});
   const [chargementIntervenants, setChargementIntervenants] = useState(false);
@@ -103,13 +106,20 @@ export default function App() {
 
     return () => controller.abort();
   }, [retryCount]);
-  return (
-    <>
-      <header>
-        <Entete />
-      </header>
 
-      <main>
+  function Accueil() {
+    return (
+      <section>
+        <h2>Accueil</h2>
+        <p>Bienvenue sur Campus Ateliers.</p>
+        <Link to="/ateliers">Voir le catalogue</Link>
+      </section>
+    );
+  }
+
+  function Catalogue() {
+    return (
+      <section>
         <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} />
         <input type="checkbox" id="dispo" checked={dispo} onChange={(e) => setDispo(e.target.checked)} /><label htmlFor="dispo">Places disponibles uniquement</label>
         <p>nombres d'ateliers: {filtered.length}</p>
@@ -144,20 +154,59 @@ export default function App() {
             })}
           </div>
         )}
+      </section>
+    );
+  }
 
-        {confirmation && <p>{confirmation}</p>}
+  function DetailAtelier() {
+    const { id } = useParams();
+    const atelier = ateliers.find((at) => at.id === id);
 
-        {atelierSelectionne && (
+    if (!atelier) {
+      return (
+        <section>
+          <p>Atelier introuvable</p>
+          <Link to="/ateliers">Retour a la liste</Link>
+        </section>
+      );
+    }
+
+    const restant = placesLibres(atelier);
+
+    return (
+      <section>
+        <h2>{atelier.titre}</h2>
+        <p>Niveau : {atelier.niveau}</p>
+        <p>Intervenant : {intervenants[atelier.id] || "A confirmer"}</p>
+        <p>{restant === 0 ? "Complet" : `${restant} places libres`}</p>
+        {restant > 0 ? (
           <FormulaireInscription
-            key={idSelectionne}
-            atelier={atelierSelectionne}
-            onValider={ajouterInscription}
-            onAnnuler={Annuler}
+            key={id}
+            atelier={atelier}
+            onValider={(valeurs) => ajouterInscription(atelier.id, valeurs)}
+            onAnnuler={() => {
+              Annuler();
+              navigate("/ateliers");
+            }}
             erreurParent={erreurInscription}
           />
+        ) : (
+          <p>Atelier complet</p>
         )}
+      </section>
+    );
+  }
 
-        <h3>Inscriptions</h3>
+  function MesInscriptions() {
+    return (
+      <section>
+        <h2>Mes inscriptions</h2>
+        {confirmation && <p>{confirmation}</p>}
+        {inscriptions.length === 0 ? (
+          <p>Aucune inscription</p>
+        ) : (
+          <h3>Inscriptions</h3>
+        )}
         <ul>
           {inscriptions.map((ins) => (
             <li key={ins.id}>
@@ -165,6 +214,33 @@ export default function App() {
             </li>
           ))}
         </ul>
+      </section>
+    );
+  }
+
+  function Introuvable() {
+    return (
+      <section>
+        <h2>404 - Page introuvable</h2>
+        <Link to="/">Retour a l'accueil</Link>
+      </section>
+    );
+  }
+
+  return (
+    <>
+      <header>
+        <Entete />
+      </header>
+
+      <main>
+        <Routes>
+          <Route path="/" element={<Accueil />} />
+          <Route path="/ateliers" element={<Catalogue />} />
+          <Route path="/ateliers/:id" element={<DetailAtelier />} />
+          <Route path="/inscriptions" element={<MesInscriptions />} />
+          <Route path="*" element={<Introuvable />} />
+        </Routes>
       </main>
 
       <footer>
