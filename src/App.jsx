@@ -5,6 +5,7 @@ import FormulaireInscription from "./componenets/FormulaireInscription";
 import { ateliers } from "./data/ateliers";
 import "./App.css";
 import { useState } from "react";
+import { useEffect } from "react";
 
 export default function App() {
   const [idSelectionne, setIdSelectionne] = useState(null);
@@ -70,6 +71,38 @@ export default function App() {
 
   const atelierSelectionne = ateliers.find((at) => at.id === idSelectionne);
 
+
+  const [intervenants, setIntervenants] = useState({});
+  const [chargementIntervenants, setChargementIntervenants] = useState(false);
+  const [erreurIntervenants, setErreurIntervenants] = useState("");
+  const [retryCount, setRetryCount] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setChargementIntervenants(true);
+    setErreurIntervenants("");
+
+    fetch("http://127.0.0.1:4000/intervenants", { signal: controller.signal })
+      .then((res) => {
+        if (!res.ok) throw new Error("Erreur API");
+        return res.json();
+      })
+      .then((data) => {
+        const map = {};
+        data.forEach((item) => {
+          map[item.atelierId] = item.nom;
+        });
+        setIntervenants(map);
+        setChargementIntervenants(false);
+      })
+      .catch((err) => {
+        if (err.name === "AbortError") return;
+        setErreurIntervenants("Impossible de charger les intervenants");
+        setChargementIntervenants(false);
+      });
+
+    return () => controller.abort();
+  }, [retryCount]);
   return (
     <>
       <header>
@@ -80,6 +113,14 @@ export default function App() {
         <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} />
         <input type="checkbox" id="dispo" checked={dispo} onChange={(e) => setDispo(e.target.checked)} /><label htmlFor="dispo">Places disponibles uniquement</label>
         <p>nombres d'ateliers: {filtered.length}</p>
+
+        {chargementIntervenants && <p>Chargement des intervenants...</p>}
+        {erreurIntervenants && (
+          <>
+            <p>{erreurIntervenants}</p>
+            <button onClick={() => setRetryCount((c) => c + 1)}>Reessayer</button>
+          </>
+        )}
 
         {filtered.length === 0 ? (
           <p>Aucun atelier trouve</p>
@@ -97,6 +138,7 @@ export default function App() {
                   placesRestantes={restant}
                   OnInscrire={selectionner}
                   disabled={restant === 0}
+                  intervenant={intervenants[atelier.id] || "A confirmer"}
                 />
               );
             })}
