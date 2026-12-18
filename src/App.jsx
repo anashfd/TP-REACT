@@ -78,7 +78,7 @@ export default function App() {
 
       <main>
         <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <input type="checkbox" checked={dispo} onChange={(e) => setDispo(e.target.checked)} />
+        <input type="checkbox" id="dispo" checked={dispo} onChange={(e) => setDispo(e.target.checked)} /><label htmlFor="dispo">Places disponibles uniquement</label>
         <p>nombres d'ateliers: {filtered.length}</p>
 
         {filtered.length === 0 ? (
@@ -107,6 +107,7 @@ export default function App() {
 
         {atelierSelectionne && (
           <FormulaireInscription
+            key={idSelectionne}
             atelier={atelierSelectionne}
             onValider={ajouterInscription}
             onAnnuler={Annuler}

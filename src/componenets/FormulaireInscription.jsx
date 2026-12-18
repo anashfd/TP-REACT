@@ -1,10 +1,20 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Chrono from "./Chrono";
 
 export default function FormulaireInscription({ atelier, onValider, onAnnuler, erreurParent }) {
   const [nom, setNom] = useState("");
   const [email, setEmail] = useState("");
   const [confirme, setConfirme] = useState(false);
   const [erreurs, setErreurs] = useState({});
+
+  useEffect(() => {
+    const ancienTitre = document.title;
+    document.title = `Inscription - ${atelier.titre}`;
+
+    return () => {
+      document.title = ancienTitre;
+    };
+  }, [atelier.id, atelier.titre]);
 
   function handleSubmit(e) {
     e.preventDefault();
@@ -32,6 +42,7 @@ export default function FormulaireInscription({ atelier, onValider, onAnnuler, e
   return (
     <form onSubmit={handleSubmit} noValidate>
       <h3>Inscription : {atelier.titre}</h3>
+      <Chrono />
 
       <table>
         <tbody>
