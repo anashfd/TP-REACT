@@ -1,10 +1,11 @@
-export default function CarteAtelier({id,titre,niveau,places,OnInscrire,disabled}){
+export default function CarteAtelier({style,id,titre,niveau,places,OnInscrire,disabled}){
     return(
     <>
-    <article key={id}>
+    <article style={style} key={id}>
         <h4>{titre}</h4>
         <p>{niveau}</p>
-        <p>{places}</p>
+        <p>{places === 0 ? "Complet" : `${places} places libres`}</p>
+        {places === 1 && <p>Dernière place</p>}
         <button onClick={()=>OnInscrire(id)} disabled={disabled}>S'inscrire</button>
     </article>
     </>
